@@ -1,5 +1,5 @@
 langchain
-langchain-ollama
+langchain-groq
 pydantic 
 python-dotenv
 google-api-python-client
