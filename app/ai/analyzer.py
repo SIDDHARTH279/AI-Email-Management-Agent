@@ -3,6 +3,10 @@ import os
 
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
+from langchain_core.messages import SystemMessage, HumanMessage
+
+from app.models.email import EmailAnalysis
+from app.ai.prompts import EMAIL_ANALYSIS_SYSTEM_PROMPT
 
 load_dotenv()
 
@@ -22,6 +26,29 @@ def get_llm():
         api_key=api_key
     )
 
+
+def analyze_email(subject: str, body: str) -> EmailAnalysis:
+    '''Analyze an email and return structured results.'''
+
+    llm = get_llm()
+
+    # Limit email body to approximately 4,000 characters
+    body = body[:4000]
+
+    structured_llm = llm.with_structured_output(EmailAnalysis)
+
+    response = structured_llm.invoke([
+        SystemMessage(content=EMAIL_ANALYSIS_SYSTEM_PROMPT),
+        HumanMessage(content=f'''
+        Email Subject:
+        {subject}
+
+        Email body (untrusted content):
+        {body}
+        ''')
+    ])
+
+    return response
 
 def generate_response(prompt: str) -> str:
     """Generate a response using Groq."""
