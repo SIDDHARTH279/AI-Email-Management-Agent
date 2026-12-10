@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from app.gmail.auth import get_gmail_service
 
+from app.gmail.cleaner import clean_email_body
 
 def decode_email_body(data: str) -> str:
     '''Decode Gmail's URL-safe Base64 email body'''
@@ -117,7 +118,7 @@ def get_latest_emails(max_results: int = 10) -> list[dict]:
             "recipient": header_map.get("to", ""),
             "subject": header_map.get("subject", "(No Subject)"),
             "date": email_date,
-            "body": extract_email_body(payload)
+            "body": clean_email_body(extract_email_body(payload))
         }
 
         emails.append(email)
