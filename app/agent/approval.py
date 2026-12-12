@@ -8,22 +8,21 @@ def approval_node(state):
     pending_approvals = [
         action
         for action in state["approval_required_actions"]
-        if execution_results.get(action) == "awaiting_approval"
+        if execution_results.get(action, {}).get("status")
+        == "awaiting_approval"
     ]
 
     for action in pending_approvals:
 
-        approval_request = {
+        decision = interrupt({
             "action": action,
             "message": f"Do you approve this action?"
-        }
-
-        decision = interrupt(approval_request)
+        })
 
         if decision.get("approved") is True:
-            execution_results[action] = "approved"
+            execution_results[action] = {"status": "approved"}
         else:
-            execution_results[action] = "rejected"
+            execution_results[action] = {"status": "rejected"}
 
     return {
         "execution_results": execution_results,

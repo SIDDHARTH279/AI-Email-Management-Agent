@@ -5,6 +5,8 @@ from app.gmail.auth import get_gmail_service
 
 from app.gmail.cleaner import clean_email_body
 
+from email.message import EmailMessage
+
 def decode_email_body(data: str) -> str:
     '''Decode Gmail's URL-safe Base64 email body'''
 
@@ -124,3 +126,51 @@ def get_latest_emails(max_results: int = 10) -> list[dict]:
         emails.append(email)
 
     return emails
+
+
+
+def create_gmail_draft(
+    recipient: str,
+    subject: str,
+    body: str,
+    thread_id: str | None = None
+) -> dict:
+    """
+    Create a Gmail draft without sending the email.
+    """
+
+    service = get_gmail_service()
+
+    # Create an email message
+    message = EmailMessage()
+
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(body)
+
+    # Encode email message using URL-safe Base64
+    encoded_message = base64.urlsafe_b64encode(
+        message.as_bytes()
+    ).decode("utf-8")
+
+    draft_body = {
+        "message": {
+            "raw": encoded_message
+        }
+    }
+
+    # Attach draft to an existing Gmail thread if provided
+    if thread_id:
+        draft_body["message"]["threadId"] = thread_id
+
+    # Create draft (does NOT send the email)
+    draft = service.users().drafts().create(
+        userId="me",
+        body=draft_body
+    ).execute()
+
+    return {
+        "draft_id": draft["id"],
+        "message_id": draft["message"]["id"],
+        "status": "created"
+    }

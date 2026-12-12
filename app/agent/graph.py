@@ -15,7 +15,16 @@ from app.agent.approval import approval_node
 
 def route_after_execution(state: EmailAgentState) -> str:
 
-    if state["approval_required_actions"]:
+    execution_results = state["execution_results"]
+
+    pending_approvals = [
+        action
+        for action in state["approval_required_actions"]
+        if execution_results.get(action, {}).get("status")
+        == "awaiting_approval"
+    ]
+
+    if pending_approvals:
         return "approval"
 
     return "end"

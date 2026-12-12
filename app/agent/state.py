@@ -1,3 +1,4 @@
+
 from typing import TypedDict, Any
 
 
@@ -18,7 +19,7 @@ class EmailAgentState(TypedDict):
     restricted_actions: list[str]
 
     # Execution tracking
-    execution_results: dict[str, str]
+    execution_results: dict[str, Any]
 
     # Workflow status
     status: str

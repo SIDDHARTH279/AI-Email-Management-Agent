@@ -1,3 +1,4 @@
+
 from app.agent.state import EmailAgentState
 
 
@@ -35,7 +36,8 @@ def check_permissions(state: EmailAgentState) -> dict:
         elif action in APPROVAL_REQUIRED_ACTIONS:
             approval_required.append(action)
 
-        elif action in RESTRICTED_ACTIONS:
+        else:
+            # Block restricted and unknown actions
             restricted_actions.append(action)
 
     return {

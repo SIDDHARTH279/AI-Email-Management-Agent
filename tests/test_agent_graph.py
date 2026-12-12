@@ -1,8 +1,8 @@
-from app.agent.graph import build_email_agent
-from langgraph.types import Command
 
-from app.agent.graph import build_email_agent
+from unittest.mock import patch
+
 from langgraph.types import Command
+from app.agent.graph import build_email_agent
 
 
 def main():
@@ -11,12 +11,14 @@ def main():
 
     initial_state = {
         "email": {
+            "sender": "interviewer@example.com",
             "subject": "Technical Interview Invitation",
             "body": """
             Your Python Developer interview is scheduled
             for 12 December 2026 at 10:00 AM.
             Please confirm your availability.
-            """
+            """,
+            "thread_id": "test-thread"
         },
         "analysis": {},
         "execution_results": {},
@@ -34,26 +36,40 @@ def main():
         }
     }
 
-    # First invocation: pause at approval
-    result = agent.invoke(initial_state, config=config)
+    # Mock external API calls to prevent real Gmail drafts
+    with patch(
+        "app.agent.executor.generate_response",
+        return_value="Thank you for the invitation. I confirm my availability."
+    ), patch(
+        "app.agent.executor.create_gmail_draft",
+        return_value={
+            "draft_id": "mock-draft-123",
+            "message_id": "mock-message-123",
+            "status": "created"
+        }
+    ):
 
-    print("\n========== APPROVAL REQUEST ==========\n")
-    print("Execution before approval:", result["execution_results"])
+        # First invocation: pause for approval
+        result = agent.invoke(initial_state, config=config)
 
-    assert result["execution_results"]["calendar"] == "awaiting_approval"
+        print("\n========== APPROVAL REQUEST ==========\n")
+        print("Execution before approval:", result["execution_results"])
 
-    # Resume with rejection
-    result = agent.invoke(
-        Command(resume={"approved": False}),
-        config=config
-    )
+        assert result["execution_results"]["draft"]["status"] == "success"
+        assert result["execution_results"]["calendar"]["status"] == "awaiting_approval"
 
-    print("\n========== AFTER REJECTION ==========\n")
-    print("Execution results:", result["execution_results"])
+        # Resume with rejection
+        result = agent.invoke(
+            Command(resume={"approved": False}),
+            config=config
+        )
 
-    assert result["execution_results"]["calendar"] == "rejected"
+        print("\n========== AFTER REJECTION ==========\n")
+        print("Execution results:", result["execution_results"])
 
-    print("\nComplete graph rejection test passed!")
+        assert result["execution_results"]["calendar"]["status"] == "rejected"
+
+        print("\nComplete graph rejection test passed!")
 
 
 if __name__ == "__main__":
