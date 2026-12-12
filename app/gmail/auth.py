@@ -7,8 +7,10 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 
 # gmail read only permission for MVP
-SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
-
+SCOPES = [
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.compose"
+]
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 CREDENTIALS_FILE = BASE_DIR / 'credentials.json'

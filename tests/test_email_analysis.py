@@ -1,3 +1,4 @@
+
 from app.ai.analyzer import analyze_email
 
 
@@ -23,6 +24,21 @@ def main():
 
     print("\n========== EMAIL ANALYSIS ==========\n")
     print(analysis.model_dump_json(indent=4))
+
+    # Basic schema validation
+    assert analysis.category in [
+        "Work", "Personal", "Promotions",
+        "Notifications", "Finance", "Other"
+    ]
+
+    assert analysis.priority in ["High", "Medium", "Low"]
+
+    assert isinstance(analysis.action_required, bool)
+    assert isinstance(analysis.requires_response, bool)
+    assert isinstance(analysis.suggested_actions, list)
+    assert isinstance(analysis.entities, list)
+
+    print("\nAll structured output checks passed!")
 
 
 if __name__ == "__main__":
