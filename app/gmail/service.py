@@ -7,6 +7,71 @@ from app.gmail.cleaner import clean_email_body
 
 from email.message import EmailMessage
 
+
+def create_gmail_label(label_name: str):
+    """Create a Gmail label if it does not already exist."""
+
+    service = get_gmail_service()
+
+    existing_labels = (
+        service.users()
+        .labels()
+        .list(userId="me")
+        .execute()
+    )
+
+    for label in existing_labels.get("labels", []):
+        if label["name"].lower() == label_name.lower():
+            return {
+                "label_id": label["id"],
+                "name": label["name"],
+                "status": "already_exists"
+            }
+
+    label_body = {
+        "name": label_name,
+        "labelListVisibility": "labelShow",
+        "messageListVisibility": "show"
+    }
+
+    created_label = (
+        service.users()
+        .labels()
+        .create(userId="me", body=label_body)
+        .execute()
+    )
+
+    return {
+        "label_id": created_label["id"],
+        "name": created_label["name"],
+        "status": "created"
+    }
+
+
+def apply_gmail_label(email_id: str, label_id: str):
+    """Apply an existing Gmail label to an email."""
+
+    service = get_gmail_service()
+
+    result = (
+        service.users()
+        .messages()
+        .modify(
+            userId="me",
+            id=email_id,
+            body={
+                "addLabelIds": [label_id]
+            }
+        )
+        .execute()
+    )
+
+    return {
+        "email_id": email_id,
+        "label_ids": result.get("labelIds", []),
+        "status": "applied"
+    }
+
 def decode_email_body(data: str) -> str:
     '''Decode Gmail's URL-safe Base64 email body'''
 
@@ -174,3 +239,40 @@ def create_gmail_draft(
         "message_id": draft["message"]["id"],
         "status": "created"
     }
+
+def get_gmail_message_labels(email_id: str):
+    """Retrieve labels currently applied to a Gmail message."""
+
+    service = get_gmail_service()
+
+    message = (
+        service.users()
+        .messages()
+        .get(
+            userId="me",
+            id=email_id,
+            format="minimal"
+        )
+        .execute()
+    )
+
+    return message.get("labelIds", [])
+
+def get_gmail_label_id(label_name: str):
+    """Find an existing Gmail label by name."""
+
+    service = get_gmail_service()
+
+    labels = (
+        service.users()
+        .labels()
+        .list(userId="me")
+        .execute()
+        .get("labels", [])
+    )
+
+    for label in labels:
+        if label["name"].lower() == label_name.lower():
+            return label["id"]
+
+    return None

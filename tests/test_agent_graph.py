@@ -4,6 +4,7 @@ from unittest.mock import patch
 from langgraph.types import Command
 from app.agent.graph import build_email_agent
 
+from uuid import uuid4
 
 def main():
 
@@ -11,6 +12,7 @@ def main():
 
     initial_state = {
         "email": {
+            "id": f"test-email-{uuid4()}",
             "sender": "interviewer@example.com",
             "subject": "Technical Interview Invitation",
             "body": """
@@ -20,7 +22,12 @@ def main():
             """,
             "thread_id": "test-thread"
         },
-        "analysis": {},
+        "analysis": {
+            "category": "Work",
+            "requires_response": True,
+            "event_datetime": "2026-12-15T11:00:00",
+            "deadline": None
+        },
         "execution_results": {},
         "status": "pending",
         "error": None,
@@ -47,7 +54,19 @@ def main():
             "message_id": "mock-message-123",
             "status": "created"
         }
+    ), patch(
+        "app.agent.executor.get_gmail_label_id",
+        return_value="mock-label-123"
+    ), patch(
+        "app.agent.executor.apply_gmail_label",
+        return_value={
+            "email_id": initial_state["email"]["id"],
+            "label_ids": ["mock-label-123"],
+            "status": "applied"
+        }
     ):
+
+    # Keep your existing graph invocation and approval tests here.
 
         # First invocation: pause for approval
         result = agent.invoke(initial_state, config=config)
